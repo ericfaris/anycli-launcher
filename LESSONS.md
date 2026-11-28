@@ -124,3 +124,9 @@
 - Deleting the v3 `.bash` file would have broken the user's shell (rc files `source` it directly). Switch the rc lines to `eval "$(ac init <shell>)"` (with backups) and put the binary on PATH *before* deleting.
 - Removing `.shellcheckrc` re-enabled SC2016 on install.sh's literal `eval "$(...)"` lines; use inline disables.
 - A private repo makes every public install path 404 (`releases/latest/download`, brew, scoop, go install). Check repo visibility before announcing a release.
+
+## 2026-11-28: selection-matrix test pass
+- Added table/matrix tests that compute expectations from the spec, not the code: `internal/tui/selection_matrix_test.go` (every list size x position x bare/r/p/x/R/P/X/cursor/j-k, every letter on the empty prompt), `internal/clis/matrix_test.go` (every profile x mode x launch/flags/prompt), `internal/app/selection_matrix_test.go` (menu -> Request for every CLI x mode, entry kinds, direct command forms, per-project CLI), `TestBackendMatrix` (flag x project x global x styled x unavailable).
+- Mutation-checked: flipping auto->tab, p->resume, Resume flag, Picker/Resume args each fail dozens of cases.
+- Gotchas: a first digit that can't start a longer number commits immediately (`12` with 3 entries selects entry 1, then `2` is a new keystroke); uppercase J/K start a filter, only lowercase j/k move.
+- Still not covered (needs a real TTY/terminal): `runMenu` (Bubble Tea program), fish/pwsh shims (not installed here), zellij, real terminal tabs. See HANDOFF open items 4-5.

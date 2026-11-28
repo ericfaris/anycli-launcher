@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -266,5 +267,84 @@ func TestDoctorBackends(t *testing.T) {
 func TestBackendNamesInSync(t *testing.T) {
 	if !reflect.DeepEqual(config.Backends, launch.Backends) {
 		t.Fatalf("config %v launch %v", config.Backends, launch.Backends)
+	}
+}
+
+// TestBackendMatrix drives every combination of --backend flag, per-project
+// setting, global setting and "project has color/title" through a real
+// launch, and checks which backends were asked for. Precedence: flag, then
+// project, then global; auto picks tab only for a project with color/title.
+// An unavailable backend falls back to here.
+func TestBackendMatrix(t *testing.T) {
+	names := []string{"", "auto", "here", "tab", "tmux", "zellij"}
+	resolve := func(setting string, styled bool) string {
+		switch setting {
+		case "here", "tab", "tmux", "zellij":
+			return setting
+		}
+		if styled {
+			return "tab"
+		}
+		return "here"
+	}
+	for _, flag := range names {
+		for _, proj := range names {
+			for _, glob := range names {
+				for _, styled := range []bool{false, true} {
+					for _, down := range []bool{false, true} {
+						name := fmt.Sprintf("flag=%q/proj=%q/global=%q/styled=%v/unavailable=%v", flag, proj, glob, styled, down)
+						t.Run(name, func(t *testing.T) {
+							h := newHarness(t)
+							h.mkproj("app")
+							h.writeConfig(func(c *config.Config) {
+								c.Backend = glob
+								p := config.Project{Backend: proj}
+								if styled {
+									p.Color, p.Title = "#112233", "App"
+								}
+								c.Projects = map[string]config.Project{"app": p}
+							})
+							setting := flag
+							if setting == "" {
+								setting = proj
+							}
+							if setting == "" {
+								setting = glob
+							}
+							want := resolve(setting, styled)
+							h.unavail[want] = down && want != "here"
+
+							args := []string{"app"}
+							if flag != "" {
+								args = []string{"--backend", flag, "app"}
+							}
+							if code := h.run(args...); code != 0 {
+								t.Fatalf("exit %d: %s", code, h.err.String())
+							}
+							wantSeq := []string{want}
+							if down && want != "here" {
+								wantSeq = append(wantSeq, "here")
+							}
+							if !reflect.DeepEqual(h.backends, wantSeq) {
+								t.Fatalf("backends %v want %v", h.backends, wantSeq)
+							}
+							// Fallback is announced only when the backend was
+							// named explicitly (not auto's silent tab fallback).
+							explicit := setting != "" && setting != "auto"
+							announced := strings.Contains(h.err.String(), "unavailable")
+							if down && want != "here" && announced != explicit {
+								t.Fatalf("announced=%v explicit=%v stderr=%q", announced, explicit, h.err.String())
+							}
+							if !(down && want != "here") && h.err.Len() != 0 {
+								t.Fatalf("unexpected stderr %q", h.err.String())
+							}
+							if len(h.launcher.reqs) != 1 {
+								t.Fatalf("expected exactly one real launch, got %d", len(h.launcher.reqs))
+							}
+						})
+					}
+				}
+			}
+		}
 	}
 }

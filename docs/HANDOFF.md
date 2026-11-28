@@ -29,6 +29,7 @@
 - Test: `go test ./...`. Goldens: `go test ./internal/tui -update`.
 - Shim e2e with required shells: `AC_REQUIRE_SHELLS=bash,zsh go test -run TestShimE2E ./cmd/ac`.
 - tmux integration (auto-skips without tmux): `go test -run 'TestTmuxIntegration|TestTmuxLiveness' ./internal/launch ./internal/worktree`.
+- Selection matrices (every menu key/number/prefix, CLI x mode, backend precedence): `go test -run 'Matrix|EntryKinds|DirectCommandForms|PerProjectCLI' ./internal/...`. Add a case there when adding a key, CLI profile or backend.
 - Task e2e (real binary + real git): `go test -run TestTaskE2E ./cmd/ac`.
 - Local Go: `PATH=$HOME/.local/go/bin:$PATH` (1.27.4). Docker fallback:
   `docker run --rm -v "$PWD":/src -w /src -e GOFLAGS=-buildvcs=false golang:1.27.4 go test ./...`

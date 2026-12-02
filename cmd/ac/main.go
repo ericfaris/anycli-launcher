@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"runtime"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -46,13 +47,33 @@ func runMenu(o tui.Options) (tui.Result, error) {
 	return res.Result(), nil
 }
 
-// editor returns an opener for $VISUAL / $EDITOR, or nil when neither is set.
+// editor returns an opener for $VISUAL / $EDITOR, falling back to a common
+// editor found on PATH; nil only when nothing usable exists.
 func editor() func(string) error {
-	ed := os.Getenv("VISUAL")
+	return editorFrom(os.Getenv, exec.LookPath, runtime.GOOS)
+}
+
+func editorFrom(getenv func(string) string, lookPath func(string) (string, error), goos string) func(string) error {
+	ed := getenv("VISUAL")
 	if ed == "" {
-		ed = os.Getenv("EDITOR")
+		ed = getenv("EDITOR")
 	}
 	argv := clis.SplitArgs(ed)
+	if len(argv) == 0 {
+		cands := []string{"nano", "vim", "vi"}
+		switch goos {
+		case "windows":
+			cands = []string{"notepad"}
+		case "darwin":
+			cands = []string{"nano", "vim", "vi"}
+		}
+		for _, c := range cands {
+			if _, err := lookPath(c); err == nil {
+				argv = []string{c}
+				break
+			}
+		}
+	}
 	if len(argv) == 0 {
 		return nil
 	}

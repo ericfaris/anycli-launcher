@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.0.1
+
+- `c` in the menu and `ac config` open an in-app settings screen (projects
+  directory, CLI, default flags, sort order, scan depth, git status, theme,
+  backend, terminal, worktree dir). Values are validated and saved as you go;
+  `e` opens the raw `config.toml` in your editor.
+- When `$VISUAL`/`$EDITOR` are unset, `ac` falls back to `nano`, `vim`, `vi`
+  (`notepad` on Windows) instead of only printing the config path.
+
 ## 4.0.0
 
 A rewrite in Go: one static `ac` binary for Linux, macOS and Windows

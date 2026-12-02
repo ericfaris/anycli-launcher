@@ -74,7 +74,7 @@ func applySetting(c *config.Config, key, val string) error {
 		}
 		if val == "-" && s.clearable {
 			val = ""
-		} else if val == "" {
+		} else if val == "" || val == "-" {
 			return fmt.Errorf("%s cannot be empty", s.label)
 		}
 		if s.choices != nil && !contains(s.choices(), val) {

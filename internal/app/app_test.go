@@ -285,8 +285,8 @@ func TestMenuNewRemoveConfigLoop(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(h.root, "old")); !os.IsNotExist(err) {
 		t.Fatal("old not removed")
 	}
-	if edited != h.cfgPath {
-		t.Fatal("editor not opened")
+	if edited != "" {
+		t.Fatal("c opens the in-app settings, not the editor")
 	}
 	if len(h.menuOpts) != 4 {
 		t.Fatalf("menu should reopen after each action, got %d", len(h.menuOpts))

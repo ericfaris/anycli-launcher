@@ -127,7 +127,7 @@ dropped: tracked apps, show_sessions, and Windows Terminal theme names.
 | `ac list` | List projects (`name` or `name<TAB>label`) |
 | `ac new [name]` | Create a folder in the root, `git init` it, optionally set alias/color/title/prompt, then cd there |
 | `ac remove <name>` | Delete a project folder (see below). Needs the exact name or label. |
-| `ac config` | Open `config.toml` in `$VISUAL` / `$EDITOR` |
+| `ac config` | Change settings in-app (`e` opens `config.toml` in `$VISUAL` / `$EDITOR`) |
 | `ac setup` | Re-run guided setup |
 | `ac doctor` | Health check. Exits non-zero when a required check fails. |
 | `ac migrate` | Import a v3 config |
@@ -175,7 +175,7 @@ name order. `ac list` is always in name order.
 | `x<N>` | remove project N |
 | ↑ ↓ / `j` `k`, Enter | move and open |
 | `n` | new project |
-| `c` | edit config |
+| `c` | settings |
 | `w` | task sessions (the running view, below) |
 | `/` | filter by name |
 | any other letter | start the filter with that letter |

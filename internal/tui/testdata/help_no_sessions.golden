@@ -9,7 +9,7 @@
     ↑ ↓ / j k   move, Enter to open
     x<N>        remove project N (asks first)
     n           new project
-    c           edit config
+    c           settings
     w           task sessions (ac <project> --task); /w to filter
     /           filter by name (or just type a name)
     Esc         clear input / close help / quit

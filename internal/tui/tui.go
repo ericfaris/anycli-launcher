@@ -416,7 +416,7 @@ func (m Model) helpView() string {
 	rows = append(rows,
 		[2]string{"x<N>", "remove project N (asks first)"},
 		[2]string{"n", "new project"},
-		[2]string{"c", "edit config"},
+		[2]string{"c", "settings"},
 		[2]string{"w", "task sessions (ac <project> --task); /w to filter"},
 		[2]string{"/", "filter by name (or just type a name)"},
 		[2]string{"Esc", "clear input / close help / quit"},

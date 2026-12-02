@@ -748,14 +748,11 @@ func (a *app) editConfig() int {
 			return a.fail(1, err)
 		}
 	}
-	if a.env.Editor == nil {
-		a.printf("Config file: %s\n(set $EDITOR to open it with 'ac config')\n", path)
+	if !a.env.IsTTY {
+		a.printf("Config file: %s\n", path)
 		return 0
 	}
-	if err := a.env.Editor(path); err != nil {
-		return a.fail(1, err)
-	}
-	return 0
+	return a.settings()
 }
 
 func (a *app) usage(w io.Writer) {
@@ -781,7 +778,7 @@ Usage:
   ac list                  list projects (name, or name<TAB>label)
   ac new [name]            create a project folder (+ git init) in the root
   ac remove <name>         delete a project folder (asks first; exact name)
-  ac config                open the config file in $EDITOR
+  ac config                change settings (e opens the file in $EDITOR)
   ac setup                 re-run guided setup (keeps existing values)
   ac doctor                check configuration and dependencies
   ac migrate [file]        import a v3 config.yaml into config.toml

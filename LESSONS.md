@@ -130,3 +130,7 @@
 - Mutation-checked: flipping auto->tab, p->resume, Resume flag, Picker/Resume args each fail dozens of cases.
 - Gotchas: a first digit that can't start a longer number commits immediately (`12` with 3 entries selects entry 1, then `2` is a new keystroke); uppercase J/K start a filter, only lowercase j/k move.
 - Still not covered (needs a real TTY/terminal): `runMenu` (Bubble Tea program), fish/pwsh shims (not installed here), zellij, real terminal tabs. See HANDOFF open items 4-5.
+
+## 2026-12-03: half-deleted project on remove
+- `os.RemoveAll` isn't atomic: it deleted everything in `pops/` except a root-owned `data/` (a Docker bind mount), then failed. Now `removeBlocker` walks the tree before the prompt: every dir needs R+W+X (unix.Access), plus W+X on the parent. File modes don't matter on Unix. Symlink projects only check the parent. Windows is a no-op (ACLs and file locks can't be predicted from a walk).
+- The running container recreates its bind-mount folder as root. Stop the container before deleting.

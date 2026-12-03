@@ -98,4 +98,5 @@
 - `-X` with a wrong symbol path is a silent no-op: `TestReleaseLdflags` (cmd/ac) builds with goreleaser's flags and checks the output.
 - `install.ps1` must `throw`, never `exit`: under `irm | iex` exit closes the user's PowerShell.
 - goreleaser `skip_upload`/`token` use `{{ index .Env "TAP_GITHUB_TOKEN" }}`: `.Env.X` errors when unset; `index` yields "".
+- `ac remove` runs `removeBlocker` (`internal/app/removable_unix.go`) before the prompt, because `os.RemoveAll` stops part-way. Its tests chmod dirs and skip as root. Windows has no pre-check.
 - See `LESSONS.md` for CI history.

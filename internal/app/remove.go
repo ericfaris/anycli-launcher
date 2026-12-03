@@ -159,6 +159,11 @@ func (a *app) removeProject(p projects.Project) int {
 	if err := SafeToRemove(dir, a.cfg.Roots(), a.env.Home); err != nil {
 		return a.fail(1, fmt.Errorf("refusing to remove %s: %v", p.Label(), err))
 	}
+	// Checked before asking: os.RemoveAll stops at the first entry it can't
+	// delete, leaving a half-deleted project behind.
+	if b := removeBlocker(dir); b != nil {
+		return a.fail(1, fmt.Errorf("can't remove %s: %s\n    Nothing was removed. %s", p.Label(), b.Error(), b.hint(dir)))
+	}
 	a.printf("\n  Remove project %s\n  %s\n\n", p.Label(), config.Tildify(dir))
 
 	var ok bool
@@ -219,6 +224,31 @@ func (a *app) removeProject(p projects.Project) int {
 		}
 	}
 	return code
+}
+
+// blockedErr names the directory that would stop a delete (see removeBlocker).
+type blockedErr struct {
+	Path   string
+	Owner  string // user name (or uid); "" when unknown
+	Parent bool   // Path is the project's parent, not inside it
+}
+
+func (b *blockedErr) Error() string {
+	owner := ""
+	if b.Owner != "" {
+		owner = " (owner: " + b.Owner + ")"
+	}
+	if b.Parent {
+		return fmt.Sprintf("its parent %s is not writable by you%s", config.Tildify(b.Path), owner)
+	}
+	return fmt.Sprintf("%s is not writable by you%s, so the delete would stop part-way", config.Tildify(b.Path), owner)
+}
+
+func (b *blockedErr) hint(dir string) string {
+	if b.Parent {
+		return "Remove it with sudo: sudo rm -rf " + config.Tildify(dir)
+	}
+	return "If a container mounts it, stop the container first, then remove it with sudo: sudo rm -rf " + config.Tildify(dir)
 }
 
 // removeDir unlinks a symlink (never following it) or deletes a directory tree.

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `ac remove` (and `x` in the menu) checks the whole folder before asking.
+  If something inside can't be deleted, such as a root-owned folder a
+  Docker container created, it refuses up front and names the folder instead
+  of deleting everything else and failing part-way. Unix only.
+
 ## 4.0.1
 
 - `c` in the menu and `ac config` open an in-app settings screen (projects

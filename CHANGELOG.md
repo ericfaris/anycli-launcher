@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.0.2
 
 - `ac remove` (and `x` in the menu) checks the whole folder before asking.
   If something inside can't be deleted, such as a root-owned folder a

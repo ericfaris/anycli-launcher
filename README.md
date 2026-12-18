@@ -289,28 +289,6 @@ worktree), `f` finishes it, `r` refreshes, Esc or `w` goes back, `q` quits.
 worktree prune` in its repo). Branches are kept. `ac doctor` reports the
 worktree dir, whether git supports worktrees (2.17+), and the registry.
 
-### Discord sessions (discord-bridge)
-
-If you run the discord-bridge daemon, the sessions it keeps per project show
-under that project, one row each:
-
-```
-  4  alpha  main*
-       └ discord alpha-2  fix login  running
-       └ discord alpha-1  #general   idle
-```
-
-Arrow keys move onto a session row and Enter resumes it
-(`claude --resume <id>`) in that project, with your usual backend and
-default flags. Typing a number still picks the project. `ac session` lists
-them all and `ac session <name>` attaches by shared name (`alpha-2`) or id.
-While you're attached the daemon holds new Discord messages for that session
-and runs them when you exit.
-
-The list comes from `~/.local/state/discord-bridge/sessions.json`
-(`$AC_BRIDGE_STATE` overrides). The file is optional: without it the menu is
-unchanged. Only CLIs that can resume a specific session (claude) can attach.
-
 ## Configuration
 
 `~/.config/anycli-launcher/config.toml` (or `$XDG_CONFIG_HOME/anycli-launcher/`;

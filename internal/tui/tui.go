@@ -58,6 +58,9 @@ const (
 	// is the task id.
 	ActTaskOpen
 	ActTaskFinish
+	// ActSession attaches to a Discord-backed session: Result.Entry is its
+	// project and Result.Session the CLI session id.
+	ActSession
 )
 
 // Result is returned when the menu exits.
@@ -66,6 +69,33 @@ type Result struct {
 	Entry  Entry
 	Mode   clis.Mode
 	Task   string
+	// Session is the CLI session id for ActSession.
+	Session string
+}
+
+// SessionRow is a Discord-backed session listed under its project.
+type SessionRow struct {
+	ID      string // CLI session id (what gets resumed)
+	Name    string // the shared handle, e.g. "crewaudio-3"; may be empty
+	Label   string // "#general" or a thread name
+	Running bool   // the daemon is processing a Discord message right now
+}
+
+// row is one cursor position: an entry (sess == -1) or a session under it.
+type row struct{ entry, sess int }
+
+// rows is the flat cursor list: each project entry followed by its sessions.
+func (m Model) rows() []row {
+	var out []row
+	for i, e := range m.opts.Entries {
+		out = append(out, row{i, -1})
+		if e.Kind == KindProject {
+			for j := range m.opts.Sessions[e.Dir] {
+				out = append(out, row{i, j})
+			}
+		}
+	}
+	return out
 }
 
 // Options configure the menu.
@@ -90,6 +120,9 @@ type Options struct {
 	// view's rows (liveness and git checks), asynchronously, on "w".
 	TaskCount int
 	LoadTasks func() []TaskRow
+	// Sessions lists Discord-backed sessions under their project, keyed by
+	// the project's directory. Nil or empty leaves the menu as it was.
+	Sessions map[string][]SessionRow
 }
 
 // GitMsg delivers git statuses keyed by directory.
@@ -190,7 +223,7 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case "down", "j":
-		if m.cursor < len(m.opts.Entries)-1 {
+		if m.cursor < len(m.rows())-1 {
 			m.cursor++
 		}
 		return m, nil
@@ -201,10 +234,16 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "enter":
 		if m.input == "" {
-			if len(m.opts.Entries) == 0 {
+			rs := m.rows()
+			if len(rs) == 0 || m.cursor >= len(rs) {
 				return m, nil
 			}
-			return m.finish(Result{Action: ActSelect, Entry: m.opts.Entries[m.cursor]})
+			r := rs[m.cursor]
+			e := m.opts.Entries[r.entry]
+			if r.sess >= 0 {
+				return m.finish(Result{Action: ActSession, Entry: e, Session: m.opts.Sessions[e.Dir][r.sess].ID})
+			}
+			return m.finish(Result{Action: ActSelect, Entry: e})
 		}
 		return m.commit()
 	}
@@ -347,10 +386,30 @@ func (m Model) header() string {
 func (m Model) listView() string {
 	t := m.opts.Theme
 	var b strings.Builder
-	for i, e := range m.opts.Entries {
+	for ri, r := range m.rows() {
+		i, e := r.entry, m.opts.Entries[r.entry]
 		mark := "  "
-		if i == m.cursor {
+		if ri == m.cursor {
 			mark = t.Cursor.Render("▸") + " "
+		}
+		if r.sess >= 0 {
+			ss := m.opts.Sessions[e.Dir][r.sess]
+			name, state := ss.Name, t.Dim.Render("idle")
+			if name == "" {
+				name = ss.Label
+			}
+			if ss.Running {
+				state = t.Accent.Render("running")
+			}
+			txt := name
+			if ss.Name != "" && ss.Label != "" {
+				txt += "  " + t.Dim.Render(ss.Label)
+			}
+			if ri == m.cursor {
+				txt = t.Cursor.Render(name) + strings.TrimPrefix(txt, name)
+			}
+			b.WriteString(" " + mark + "    " + t.Dim.Render("└ discord ") + txt + "  " + state + "\n")
+			continue
 		}
 		num := t.Num.Render(fmt.Sprintf("%2d", i+1))
 		var label string
@@ -362,7 +421,7 @@ func (m Model) listView() string {
 		case KindConfig:
 			label = t.Accent.Render("● " + e.Label + " (config)")
 		default:
-			if i == m.cursor {
+			if ri == m.cursor {
 				label = t.Cursor.Render(e.Label)
 			} else {
 				label = t.Item.Render(e.Label)

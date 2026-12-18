@@ -1,7 +1,7 @@
-// Package bridge reads the Patchbay daemon's (formerly discord-bridge) session file so the menu
+// Package bridge reads the discord-bridge daemon's session file so the menu
 // can list Discord-backed Claude sessions under their projects.
 //
-// Contract (version 1): see patchbay/docs/STATE.md. The file is
+// Contract (version 1): see discord-bridge/docs/STATE.md. The file is
 // optional; a missing, unreadable or unknown-version file reads as "no
 // sessions" so the menu is unchanged.
 package bridge
@@ -37,7 +37,7 @@ type file struct {
 // hostile or corrupt file can't inject arguments into the CLI's argv.
 var idRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)
 
-// nameRe is the shared handle (the project's name, "crewaudio"). An invalid name is blanked,
+// nameRe is the shared handle ("crewaudio-3"). An invalid name is blanked,
 // not trusted: it is only ever shown and compared, never run.
 var nameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,39}$`)
 
@@ -108,19 +108,8 @@ func DefaultPath(home string) string {
 	if p := os.Getenv("AC_BRIDGE_STATE"); p != "" {
 		return p
 	}
-	base := filepath.Join(home, ".local", "state")
 	if x := os.Getenv("XDG_STATE_HOME"); x != "" {
-		base = x
+		return filepath.Join(x, "discord-bridge", "sessions.json")
 	}
-	// Patchbay (the daemon, formerly discord-bridge) writes here.
-	current := filepath.Join(base, "patchbay", "sessions.json")
-	if _, err := os.Stat(current); err == nil {
-		return current
-	}
-	// Older daemons wrote to discord-bridge; keep reading that until the new file exists.
-	legacy := filepath.Join(base, "discord-bridge", "sessions.json")
-	if _, err := os.Stat(legacy); err == nil {
-		return legacy
-	}
-	return current
+	return filepath.Join(home, ".local", "state", "discord-bridge", "sessions.json")
 }

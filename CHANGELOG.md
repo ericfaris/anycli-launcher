@@ -2,7 +2,6 @@
 
 ## 4.3.0 - 2026-12-18
 
-- The Discord sessions file is now read from `~/.local/state/patchbay/sessions.json` (the daemon was renamed from discord-bridge). The old `discord-bridge` path is still used when it is the only one that exists, and `$AC_BRIDGE_STATE` still overrides both.
 - CI: the release workflow no longer runs the macOS test before publishing (macOS runners were slow and once hung); macOS is still tested on every PR and push to `main`, and macOS archives and the Homebrew cask are still published. Release jobs now have timeouts.
 
 ## 4.2.0 - 2026-12-18

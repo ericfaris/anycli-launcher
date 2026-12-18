@@ -14,7 +14,7 @@ func withSessions() Model {
 			{ID: "sid-b", Name: "alpha-2", Label: "fix login", Running: true},
 			{ID: "sid-a", Name: "alpha-1", Label: "#general"},
 		},
-		"/p": {{ID: "should-not-show", Name: "root-1"}}, // not a project row: must never render
+		"/h/.claude": {{ID: "should-not-show", Name: "root-1"}}, // the config entry: only projects and the root show sessions
 	}
 	return m
 }
@@ -81,5 +81,20 @@ func TestCursorStopsAtLastRowIncludingSessions(t *testing.T) {
 	m, _ := send(t, withSessions(), "down", "down", "down", "down", "down", "down", "down", "down", "down")
 	if got := len(m.rows()); m.cursor != got-1 {
 		t.Fatalf("cursor %d, rows %d", m.cursor, got)
+	}
+}
+
+func TestRootEntryShowsSessionsButTerminalDoesNot(t *testing.T) {
+	m := model(1, "default", termenv.Ascii) // terminal(/p), projects(/p), .claude, alpha
+	m.opts.Sessions = map[string][]SessionRow{"/p": {{ID: "root-sid", Name: "projects", Label: "#general"}}}
+	v := m.View()
+	if strings.Count(v, "└ discord") != 1 {
+		t.Fatalf("exactly one session row, under the root entry (not under 'terminal' too):\n%s", v)
+	}
+	// rows: 0 terminal, 1 projects(root), 2 its session
+	m, _ = send(t, m, "down", "down", "enter")
+	r := m.Result()
+	if r.Action != ActSession || r.Session != "root-sid" || r.Entry.Kind != KindRoot {
+		t.Fatalf("got %+v", r)
 	}
 }

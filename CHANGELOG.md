@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- The projects root entry (`projects (root)`) can have a Discord session too, listed under it like a
+  project's. Enter attaches in the root folder, and `ac session <name>` reaches it.
+- Attaching to a Discord session uses its own tmux/zellij session name (`<project>_discord`), so it can
+  never land in the project's own multiplexer session. Previously the name came from the daemon, which now
+  names a session after its project.
+
 ## 4.1.0
 
 - Discord-backed Claude sessions from the discord-bridge daemon show as

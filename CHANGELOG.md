@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.2.0 - 2026-12-18
 
 - The projects root entry (`projects (root)`) can have a Discord session too, listed under it like a
   project's. Enter attaches in the root folder, and `ac session <name>` reaches it.

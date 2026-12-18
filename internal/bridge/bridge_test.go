@@ -1,12 +1,30 @@
 package bridge
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
 )
 
-func write(t *testing.T, body string) string {
+// abs makes a path that is absolute on this platform ("/p/a" is not absolute
+// on Windows), so the tests mean the same thing everywhere.
+func abs(p string) string {
+	a, err := filepath.Abs(p)
+	if err != nil {
+		panic(err)
+	}
+	return a
+}
+
+type row map[string]any
+
+func write(t *testing.T, sessions map[string]row) string {
+	t.Helper()
+	return writeRaw(t, mustJSON(t, map[string]any{"version": 1, "sessions": sessions}))
+}
+
+func writeRaw(t *testing.T, body string) string {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), "sessions.json")
 	if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
@@ -15,16 +33,26 @@ func write(t *testing.T, body string) string {
 	return p
 }
 
-func TestLoadGroupsByDirNewestFirst(t *testing.T) {
-	p := write(t, `{"version":1,"sessions":{
-	  "proj:a":{"sessionId":"s1","project":"a","cwd":"/p/a","label":"#general","kind":"channel","status":"idle","updated":"2026-12-18T10:00:00Z"},
-	  "thread:9":{"sessionId":"s2","project":"a","cwd":"/p/a/","label":"fix login","kind":"thread","status":"running","updated":"2026-12-18T11:00:00Z"},
-	  "proj:b":{"sessionId":"s3","project":"b","cwd":"/p/b","label":"#general","kind":"channel","status":"idle","updated":"2026-12-18T09:00:00Z"}}}`)
-	got := Load(p)
-	if len(got["/p/a"]) != 2 || got["/p/a"][0].SessionID != "s2" || got["/p/a"][1].SessionID != "s1" {
-		t.Fatalf("order/grouping wrong: %+v", got["/p/a"])
+func mustJSON(t *testing.T, v any) string {
+	t.Helper()
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if got["/p/a"][0].Status != "running" || len(got["/p/b"]) != 1 {
+	return string(b)
+}
+
+func TestLoadGroupsByDirNewestFirst(t *testing.T) {
+	a, b := abs("/p/a"), abs("/p/b")
+	got := Load(write(t, map[string]row{
+		"proj:a":   {"sessionId": "s1", "cwd": a, "label": "#general", "status": "idle", "updated": "2026-12-18T10:00:00Z"},
+		"thread:9": {"sessionId": "s2", "cwd": a + string(filepath.Separator), "label": "fix login", "status": "running", "updated": "2026-12-18T11:00:00Z"},
+		"proj:b":   {"sessionId": "s3", "cwd": b, "label": "#general", "status": "idle", "updated": "2026-12-18T09:00:00Z"},
+	}))
+	if len(got[a]) != 2 || got[a][0].SessionID != "s2" || got[a][1].SessionID != "s1" {
+		t.Fatalf("order/grouping wrong (trailing separator must group with the clean dir): %+v", got)
+	}
+	if got[a][0].Status != "running" || len(got[b]) != 1 {
 		t.Fatalf("unexpected: %+v", got)
 	}
 }
@@ -33,33 +61,39 @@ func TestLoadMissingCorruptAndUnknownVersionAreEmpty(t *testing.T) {
 	if Load(filepath.Join(t.TempDir(), "nope.json")) != nil {
 		t.Fatal("missing file should read as none")
 	}
-	for _, body := range []string{`{nope`, `{"version":2,"sessions":{"k":{"sessionId":"s","cwd":"/p"}}}`, `{"k":"old-format"}`} {
-		if Load(write(t, body)) != nil {
+	for _, body := range []string{
+		`{nope`,
+		mustJSON(t, map[string]any{"version": 2, "sessions": map[string]row{"k": {"sessionId": "s", "cwd": abs("/p")}}}),
+		`{"k":"old-format"}`,
+	} {
+		if Load(writeRaw(t, body)) != nil {
 			t.Fatalf("expected none for %s", body)
 		}
 	}
 }
 
 func TestLoadRejectsUnsafeEntries(t *testing.T) {
-	p := write(t, `{"version":1,"sessions":{
-	  "a":{"sessionId":"--dangerously-skip-permissions","cwd":"/p/a","label":"x","status":"idle"},
-	  "b":{"sessionId":"ok-1","cwd":"relative/dir","label":"x","status":"idle"},
-	  "c":{"sessionId":"a b","cwd":"/p/c","label":"x","status":"idle"},
-	  "d":{"sessionId":"good-2","cwd":"/p/d","label":"x\u001b[31mred","status":"weird"}}}`)
-	got := Load(p)
-	if len(got) != 1 || len(got["/p/d"]) != 1 {
+	d := abs("/p/d")
+	got := Load(write(t, map[string]row{
+		"a": {"sessionId": "--dangerously-skip-permissions", "cwd": abs("/p/a"), "label": "x", "status": "idle"},
+		"b": {"sessionId": "ok-1", "cwd": "relative/dir", "label": "x", "status": "idle"},
+		"c": {"sessionId": "a b", "cwd": abs("/p/c"), "label": "x", "status": "idle"},
+		"d": {"sessionId": "good-2", "cwd": d, "label": "x\u001b[31mred", "status": "weird"},
+	}))
+	if len(got) != 1 || len(got[d]) != 1 {
 		t.Fatalf("only the safe entry should survive: %+v", got)
 	}
-	s := got["/p/d"][0]
+	s := got[d][0]
 	if s.Status != "idle" || s.Label != "x [31mred" {
 		t.Fatalf("status/label not normalised: %+v", s)
 	}
 }
 
 func TestFindByNameOrID(t *testing.T) {
-	all := Load(write(t, `{"version":1,"sessions":{
-	  "a":{"name":"alpha-1","sessionId":"sid-1","cwd":"/p/a","status":"idle"},
-	  "b":{"name":"BadName!","sessionId":"sid-2","cwd":"/p/b","status":"idle"}}}`))
+	all := Load(write(t, map[string]row{
+		"a": {"name": "alpha-1", "sessionId": "sid-1", "cwd": abs("/p/a"), "status": "idle"},
+		"b": {"name": "BadName!", "sessionId": "sid-2", "cwd": abs("/p/b"), "status": "idle"},
+	}))
 	if s, ok := Find(all, "ALPHA-1"); !ok || s.SessionID != "sid-1" {
 		t.Fatal("name lookup is case-insensitive")
 	}

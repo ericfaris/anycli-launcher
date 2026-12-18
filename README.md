@@ -296,14 +296,14 @@ under that project, one row each:
 
 ```
   4  alpha  main*
-       └ discord alpha-2  fix login  running
-       └ discord alpha-1  #general   idle
+       └ discord alpha  #general  running
 ```
 
 Arrow keys move onto a session row and Enter resumes it
 (`claude --resume <id>`) in that project, with your usual backend and
 default flags. Typing a number still picks the project. `ac session` lists
-them all and `ac session <name>` attaches by shared name (`alpha-2`) or id.
+them all and `ac session <name>` attaches by name (the project's name; the projects root's session is
+listed under `projects (root)`) or id.
 While you're attached the daemon holds new Discord messages for that session
 and runs them when you exit.
 

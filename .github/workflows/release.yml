@@ -1,7 +1,14 @@
 name: Release
 
-# Runs only when a v* tag is pushed. Tests on all three OSes, then goreleaser
+# Runs only when a v* tag is pushed. Tests on Linux and Windows, then goreleaser
 # builds, signs (cosign keyless via GitHub OIDC) and publishes the release.
+#
+# macOS is deliberately NOT in this gate (2026-12-18): GitHub's macOS runners
+# queue for minutes and once hung for 40+ minutes, blocking releases. macOS is
+# still tested on every PR and push to main (go.yml), and the macOS binaries
+# and Homebrew cask are still built and published (goreleaser cross-compiles
+# them on Linux); only the pre-publish macOS test run is skipped. To restore
+# it, add macos-latest back to the matrix below.
 # The Homebrew tap and scoop bucket are updated only when the
 # TAP_GITHUB_TOKEN secret exists (see docs/HANDOFF.md); without it the
 # GitHub release is still published.
@@ -20,8 +27,9 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest] # macos-latest removed on purpose, see the header
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15 # a hung runner fails fast (and can be re-run) instead of sitting for hours
     permissions:
       contents: read
     steps:
@@ -37,6 +45,7 @@ jobs:
   release:
     needs: test
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write # create the GitHub release and upload assets
       id-token: write # cosign keyless signing of checksums.txt

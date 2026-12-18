@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- CI: the release workflow no longer runs the macOS test before publishing (macOS runners were slow and once hung); macOS is still tested on every PR and push to `main`, and macOS archives and the Homebrew cask are still published. Release jobs now have timeouts.
+
 ## 4.2.0 - 2026-12-18
 
 - The projects root entry (`projects (root)`) can have a Discord session too, listed under it like a

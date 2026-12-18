@@ -35,6 +35,7 @@
   `docker run --rm -v "$PWD":/src -w /src -e GOFLAGS=-buildvcs=false golang:1.27.4 go test ./...`
   (add `--user $(id -u):$(id -g) -e HOME=/tmp` to avoid root-owned files).
 - Release dry run (goreleaser v2.20.3, not in the repo; get it from its GitHub release into a scratch dir): `goreleaser check` and `goreleaser release --snapshot --clean --skip=sign,sbom` (archives, cask and scoop manifest in `dist/`). Install from it: copy `dist/*.tar.gz dist/*.zip dist/checksums.txt` to `<d>/latest/download/`, then `AC_RELEASES_URL=file://<d> sh install.sh --dir <bin>`.
+- **Release gate (changed 2026-12-18):** `release.yml` tests on Ubuntu + Windows only; the macOS test run is OFF there (hung/queued macOS runners blocked v4.2.0 for ~40 min). macOS is still in `go.yml` on every PR/push, and macOS binaries + the Homebrew cask still ship. Re-enable by adding `macos-latest` to the matrix. Jobs have `timeout-minutes` (15 test, 20 release). If a run hangs anyway: `gh api -X POST repos/ericfaris/anycli-launcher/actions/runs/<id>/force-cancel`, wait for `completed`, then `gh run rerun <id>` (or delete and re-push the tag if nothing was published).
 - Install-script tests: `go test ./internal/release` (sh on Unix, ps1 on Windows). `shellcheck -s sh install.sh` (0.11.0, same as CI).
 - CI: `.github/workflows/go.yml` (go test on 3 OSes, the shim smoke job, and `release-check`: shellcheck, goreleaser check + snapshot, install.sh from the snapshot under dash and bash). It runs on pushes to `main`, `v4` and `v4-*`, and on PRs. The v3 workflow is gone.
 

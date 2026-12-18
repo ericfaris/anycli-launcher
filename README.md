@@ -441,9 +441,16 @@ a snapshot build of every archive, and installs from that snapshot with
 `install.sh`. `internal/release` tests both install scripts against a fake
 release served locally (no network).
 
-Releases: push a `v*` tag and `.github/workflows/release.yml` tests, then runs
-goreleaser (archives, `checksums.txt` + cosign signature, SBOMs, Homebrew
-cask, scoop manifest). Local dry run:
+Releases: push a `v*` tag and `.github/workflows/release.yml` tests on Linux and
+Windows, then runs goreleaser (archives, `checksums.txt` + cosign signature,
+SBOMs, Homebrew cask, scoop manifest). **The macOS test run is currently turned
+off in the release workflow** (GitHub's macOS runners queue for minutes and once
+hung for 40+ minutes). macOS is still tested on every PR and push to `main`, and
+the macOS archives and Homebrew cask are still built and published (goreleaser
+cross-compiles them on Linux); they just aren't tested a second time on the tag.
+To turn it back on, add `macos-latest` to the `test` matrix in `release.yml`.
+Release jobs have timeouts (15 min test, 20 min release) so a hung runner fails
+fast and can be re-run. Local dry run:
 `goreleaser release --snapshot --clean --skip=sign,sbom` (output in `dist/`).
 
 Tests never touch your real history or task registry: the app tests pass

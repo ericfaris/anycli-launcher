@@ -729,11 +729,8 @@ func (a *app) menu() int {
 				a.removeProject(p)
 			}
 		case tui.ActSession:
-			if res.Entry.Kind == tui.KindRoot {
-				return a.attachRoot(res.Session)
-			}
 			if p, ok := byDir(list, res.Entry.Dir); ok {
-				return a.attachSession(p, res.Session)
+				return a.attachSession(p, res.Session, "")
 			}
 			return 1
 		case tui.ActTaskOpen:

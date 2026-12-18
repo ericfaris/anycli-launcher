@@ -89,8 +89,7 @@ func (m Model) rows() []row {
 	var out []row
 	for i, e := range m.opts.Entries {
 		out = append(out, row{i, -1})
-		// Projects and the projects root ("projects (root)") can have Discord sessions.
-		if e.Kind == KindProject || e.Kind == KindRoot {
+		if e.Kind == KindProject {
 			for j := range m.opts.Sessions[e.Dir] {
 				out = append(out, row{i, j})
 			}

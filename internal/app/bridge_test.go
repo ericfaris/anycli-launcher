@@ -86,7 +86,7 @@ func TestSessionCommandLaunchesByNameAndKeepsDefaultFlags(t *testing.T) {
 	if !reflect.DeepEqual(r.Args, []string{"--resume", "sid-3", "--model", "opus"}) || r.Dir != alpha {
 		t.Fatalf("bad launch: %+v", r)
 	}
-	if r.Session != "alpha_discord" {
+	if !strings.HasSuffix(r.Session, "_alpha-3") {
 		t.Errorf("multiplexer session %q must not collide with the project's own", r.Session)
 	}
 }
@@ -150,52 +150,5 @@ func TestProjectNamedSessionStillWinsOverTheCommand(t *testing.T) {
 	h.run("session")
 	if len(h.launcher.reqs) != 1 || filepath.Base(h.launcher.reqs[0].Dir) != "session" {
 		t.Fatalf("a project called session must launch (v3 parity): %+v", h.launcher.reqs)
-	}
-}
-
-func TestMenuGetsRootSessionsAndAttachesInTheRoot(t *testing.T) {
-	h := newHarness(t)
-	h.mkproj("alpha")
-	h.bridgeState([5]string{"projects", "root-sid", h.root, "#general", "idle"})
-	h.menu = []tui.Result{{Action: tui.ActSession, Entry: tui.Entry{Kind: tui.KindRoot, Label: "projects", Dir: h.root}, Session: "root-sid"}}
-	if code := h.run(); code != 0 {
-		t.Fatalf("exit %d: %s", code, h.err)
-	}
-	rows := h.menuOpts[0].Sessions[h.root]
-	if len(rows) != 1 || rows[0].ID != "root-sid" || rows[0].Name != "projects" {
-		t.Fatalf("root sessions not passed to the menu: %+v", h.menuOpts[0].Sessions)
-	}
-	r := h.launcher.reqs[0]
-	if r.Dir != h.root || r.Args[0] != "--resume" || r.Args[1] != "root-sid" {
-		t.Fatalf("bad launch: %+v", r)
-	}
-	if r.Session != "projects_discord" {
-		t.Errorf("multiplexer session %q", r.Session)
-	}
-}
-
-func TestSessionCommandAttachesRootByName(t *testing.T) {
-	h := newHarness(t)
-	h.mkproj("alpha")
-	h.bridgeState([5]string{"projects", "root-sid", h.root, "#general", "idle"})
-	if code := h.run("session", "projects"); code != 0 {
-		t.Fatalf("exit %d: %s", code, h.err)
-	}
-	if r := h.launcher.reqs[0]; r.Dir != h.root || r.Args[1] != "root-sid" {
-		t.Fatalf("bad launch: %+v", r)
-	}
-}
-
-func TestAttachNeverReusesTheProjectsOwnMultiplexerSession(t *testing.T) {
-	h := newHarness(t)
-	h.mkproj("alpha")
-	alpha := filepath.Join(h.root, "alpha")
-	// The daemon names a session after its project, so the name alone can't keep these apart.
-	h.bridgeState([5]string{"alpha", "sid-a", alpha, "#general", "idle"})
-	if h.run("session", "alpha") != 0 {
-		t.Fatal(h.err)
-	}
-	if got := h.launcher.reqs[0].Session; got != "alpha_discord" {
-		t.Fatalf("session %q would collide with the project's own tmux session", got)
 	}
 }

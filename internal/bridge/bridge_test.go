@@ -110,3 +110,67 @@ func TestFindByNameOrID(t *testing.T) {
 		t.Fatal("empty query matches nothing")
 	}
 }
+
+func writeState(t *testing.T, base, dir string) string {
+	t.Helper()
+	p := filepath.Join(base, dir, "sessions.json")
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte(`{"version":1,"sessions":{}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func TestDefaultPathPrefersPatchbayThenLegacy(t *testing.T) {
+	t.Setenv("AC_BRIDGE_STATE", "")
+	t.Setenv("XDG_STATE_HOME", "")
+	home := t.TempDir()
+	state := filepath.Join(home, ".local", "state")
+
+	// Nothing exists yet: point at the new location so a fresh install reads patchbay.
+	if got, want := DefaultPath(home), filepath.Join(state, "patchbay", "sessions.json"); got != want {
+		t.Fatalf("empty: got %q want %q", got, want)
+	}
+	// Only the old daemon's file exists: keep reading it.
+	legacy := writeState(t, state, "discord-bridge")
+	if got := DefaultPath(home); got != legacy {
+		t.Fatalf("legacy only: got %q want %q", got, legacy)
+	}
+	// Both exist: the new one wins.
+	current := writeState(t, state, "patchbay")
+	if got := DefaultPath(home); got != current {
+		t.Fatalf("both: got %q want %q", got, current)
+	}
+}
+
+func TestDefaultPathHonoursOverridesAndXDG(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("AC_BRIDGE_STATE", "/somewhere/else.json")
+	if got := DefaultPath(home); got != "/somewhere/else.json" {
+		t.Fatalf("AC_BRIDGE_STATE ignored: %q", got)
+	}
+	t.Setenv("AC_BRIDGE_STATE", "")
+	xdg := t.TempDir()
+	t.Setenv("XDG_STATE_HOME", xdg)
+	p := writeState(t, xdg, "patchbay")
+	if got := DefaultPath(home); got != p {
+		t.Fatalf("XDG_STATE_HOME ignored: got %q want %q", got, p)
+	}
+}
+
+func TestDefaultPathFollowsASymlinkedLegacyDir(t *testing.T) {
+	// This machine: ~/.local/state/discord-bridge is a symlink to patchbay.
+	t.Setenv("AC_BRIDGE_STATE", "")
+	t.Setenv("XDG_STATE_HOME", "")
+	home := t.TempDir()
+	state := filepath.Join(home, ".local", "state")
+	real := writeState(t, state, "patchbay")
+	if err := os.Symlink("patchbay", filepath.Join(state, "discord-bridge")); err != nil {
+		t.Skip("symlinks unavailable:", err)
+	}
+	if got := DefaultPath(home); got != real {
+		t.Fatalf("got %q want %q", got, real)
+	}
+}

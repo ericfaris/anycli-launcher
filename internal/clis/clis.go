@@ -46,9 +46,6 @@ type Profile struct {
 	// session picker. Empty means unsupported.
 	Resume []string
 	Picker []string
-	// ResumeByID resumes one named session: these args, then the id.
-	// Empty means the CLI can't be pointed at a specific session.
-	ResumeByID []string
 	// ListSessions lists sessions as JSON (used by a later phase).
 	ListSessions []string
 	// ConfigDir is the CLI's settings folder ("~" unexpanded), shown as a
@@ -63,7 +60,7 @@ type Profile struct {
 // Profiles is the built-in table, in detection/offer order.
 var Profiles = []Profile{
 	{
-		Name: "claude", Resume: []string{"--continue"}, Picker: []string{"--resume"}, ResumeByID: []string{"--resume"},
+		Name: "claude", Resume: []string{"--continue"}, Picker: []string{"--resume"},
 		ConfigDir: "~/.claude", Prompt: PromptPositional,
 		// `claude --help` (2.1.332): "-c, --continue  Continue the most recent
 		// conversation in the current directory"; "-r, --resume [value] ...
@@ -171,24 +168,6 @@ func (p Profile) Build(launch, flags, prompt string, mode Mode) Invocation {
 		}
 	}
 	return inv
-}
-
-// BuildResumeID assembles the argv to resume one specific session. ok is
-// false when the CLI has no by-id resume. No prompt is sent.
-func (p Profile) BuildResumeID(launch, flags, id string) (Invocation, bool) {
-	if len(p.ResumeByID) == 0 || id == "" {
-		return Invocation{Name: p.Name}, false
-	}
-	inv := Invocation{Name: p.Name}
-	if launch != "" {
-		inv.Args = append(inv.Args, SplitArgs(launch)...)
-	} else {
-		inv.Args = append(inv.Args, p.Launch...)
-	}
-	inv.Args = append(inv.Args, p.ResumeByID...)
-	inv.Args = append(inv.Args, id)
-	inv.Args = append(inv.Args, SplitArgs(flags)...)
-	return inv, true
 }
 
 // SplitArgs splits a flag string honoring single quotes, double quotes

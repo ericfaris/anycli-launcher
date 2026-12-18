@@ -15,7 +15,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ericfaris/anycli-launcher/v4/internal/bridge"
 	"github.com/ericfaris/anycli-launcher/v4/internal/buildinfo"
 	"github.com/ericfaris/anycli-launcher/v4/internal/clis"
 	"github.com/ericfaris/anycli-launcher/v4/internal/config"
@@ -57,9 +56,6 @@ type Env struct {
 	// TasksPath is the task-session registry (default $AC_TASKS_FILE, else
 	// tasks.json next to the frecency history).
 	TasksPath string
-	// BridgePath is the discord-bridge session file (default
-	// $AC_BRIDGE_STATE, else the XDG state dir). Absent means no sessions.
-	BridgePath string
 	// Probe checks task liveness (zero value: real tmux/zellij/process
 	// checks, with LookPath from this Env).
 	Probe worktree.Probe
@@ -121,9 +117,6 @@ func Main(args []string, env *Env) int {
 		if a.env.TasksPath == "" {
 			a.env.TasksPath = filepath.Join(filepath.Dir(a.env.FrecencyPath), "tasks.json")
 		}
-	}
-	if a.env.BridgePath == "" {
-		a.env.BridgePath = bridge.DefaultPath(a.env.Home)
 	}
 	if a.env.NewBackend == nil {
 		a.env.NewBackend = launch.New
@@ -219,7 +212,7 @@ func legacySource(tomlPath string) string {
 var wordCommands = map[string]bool{
 	"help": true, "version": true, "list": true, "config": true,
 	"doctor": true, "setup": true, "resume": true, "pick": true,
-	"session": true, "task": true, "running": true, "ls-tasks": true, "finish": true, "prune": true,
+	"task": true, "running": true, "ls-tasks": true, "finish": true, "prune": true,
 }
 
 func (a *app) dispatch(args []string) int {
@@ -346,8 +339,6 @@ func (a *app) dispatch(args []string) int {
 			return a.fail(2, errors.New("usage: ac task <project> \"description\" [--base <ref>]"))
 		}
 		return a.startTask(args[1], strings.Join(args[2:], " "), base)
-	case "session", "sessions":
-		return a.cmdSession(args[1:])
 	case "running", "ls-tasks":
 		return a.cmdRunning()
 	case "finish":
@@ -427,9 +418,6 @@ func (a *app) cliFor(s config.Project) (cli, launchOverride string) {
 // CLI's pid. The zero value is a plain launch.
 type launchHook struct {
 	pidFile string
-	// resumeID, when set, resumes that specific CLI session instead of
-	// starting one (used to attach to a Discord-backed session).
-	resumeID string
 	// onBackend is called with the concrete backend right before each
 	// launch attempt (again with "here" on a fallback).
 	onBackend func(name string)
@@ -450,17 +438,7 @@ func (a *app) launchDirWith(dir, session string, s config.Project, mode clis.Mod
 		a.record(dir)
 	}
 	prof, _ := clis.Lookup(cli)
-	var inv clis.Invocation
-	if hook.resumeID != "" {
-		var ok bool
-		inv, ok = prof.BuildResumeID(launchOverride, config.ResolveFlags(a.cfg.DefaultFlags, s), hook.resumeID)
-		if !ok {
-			return a.fail(1, fmt.Errorf("%s can't resume a specific session", cli))
-		}
-		mode = clis.Resume
-	} else {
-		inv = prof.Build(launchOverride, config.ResolveFlags(a.cfg.DefaultFlags, s), s.Prompt, mode)
-	}
+	inv := prof.Build(launchOverride, config.ResolveFlags(a.cfg.DefaultFlags, s), s.Prompt, mode)
 	for _, n := range inv.Notes {
 		a.eprintf("  %s\n", n)
 	}
@@ -712,7 +690,6 @@ func (a *app) menu() int {
 			Theme:     tui.NewTheme(a.cfg.Theme, nil),
 			TaskCount: a.taskCount(),
 			LoadTasks: a.taskRows,
-			Sessions:  a.sessionRows(list),
 		})
 		if err != nil {
 			return a.fail(1, err)
@@ -728,14 +705,6 @@ func (a *app) menu() int {
 			if p, ok := byDir(list, res.Entry.Dir); ok {
 				a.removeProject(p)
 			}
-		case tui.ActSession:
-			if res.Entry.Kind == tui.KindRoot {
-				return a.attachRoot(res.Session)
-			}
-			if p, ok := byDir(list, res.Entry.Dir); ok {
-				return a.attachSession(p, res.Session)
-			}
-			return 1
 		case tui.ActTaskOpen:
 			return a.openTask(res.Task)
 		case tui.ActTaskFinish:
@@ -800,8 +769,6 @@ Usage:
   ac <name> --task "..."   new git worktree on branch ac/<slug>, CLI started
                            there with the task as its prompt (--base <ref>)
   ac task <name> "..."     same as --task
-  ac session [name]        list Discord-backed sessions, or attach to one by
-                           name (e.g. crewaudio-3) or id
   ac running | ls-tasks    list task sessions (status, branch, git state)
   ac finish <task> [--delete-branch]
                            remove a task's worktree (asks; keeps the branch)

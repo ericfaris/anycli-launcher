@@ -1,18 +1,18 @@
 # Changelog
 
-## 4.4.0 - 2026-12-18
+## 4.4.0
 
 - **Removed: Discord sessions.** The "discord" sub-rows under projects, `ac session`, the `projects (root)` session row and the state-file
   reader are gone, along with the per-CLI resume-by-id plumbing they needed. `ac` is a general launcher and should not know about one
   daemon. The daemon (Patchbay) now has its own `patchbay sessions` and `patchbay attach <project>`. The feature was in 4.1.0 to 4.3.0
   and was only ever used with that one daemon, so it is removed in a minor release; if you relied on it, stay on 4.3.0 or use `patchbay attach`.
 
-## 4.3.0 - 2026-12-18
+## 4.3.0
 
 - The Discord sessions file is now read from `~/.local/state/patchbay/sessions.json` (the daemon was renamed from discord-bridge). The old `discord-bridge` path is still used when it is the only one that exists, and `$AC_BRIDGE_STATE` still overrides both. (Removed again in 4.4.0.)
 - CI: the release workflow no longer runs the macOS test before publishing (macOS runners were slow and once hung); macOS is still tested on every PR and push to `main`, and macOS archives and the Homebrew cask are still published. Release jobs now have timeouts.
 
-## 4.2.0 - 2026-12-18
+## 4.2.0
 
 - The projects root entry (`projects (root)`) can have a Discord session too, listed under it like a
   project's. Enter attaches in the root folder, and `ac session <name>` reaches it.

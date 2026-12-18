@@ -289,10 +289,10 @@ worktree), `f` finishes it, `r` refreshes, Esc or `w` goes back, `q` quits.
 worktree prune` in its repo). Branches are kept. `ac doctor` reports the
 worktree dir, whether git supports worktrees (2.17+), and the registry.
 
-### Discord sessions (discord-bridge)
+### Discord sessions (Patchbay)
 
-If you run the discord-bridge daemon, the sessions it keeps per project show
-under that project, one row each:
+If you run the Patchbay daemon (formerly discord-bridge), the session it keeps
+per project shows under that project:
 
 ```
   4  alpha  main*
@@ -307,8 +307,9 @@ listed under `projects (root)`) or id.
 While you're attached the daemon holds new Discord messages for that session
 and runs them when you exit.
 
-The list comes from `~/.local/state/discord-bridge/sessions.json`
-(`$AC_BRIDGE_STATE` overrides). The file is optional: without it the menu is
+The list comes from `~/.local/state/patchbay/sessions.json` (falling back to
+the older `~/.local/state/discord-bridge/sessions.json` if that is all there is;
+`$AC_BRIDGE_STATE` overrides). The file is optional: without it the menu is
 unchanged. Only CLIs that can resume a specific session (claude) can attach.
 
 ## Configuration

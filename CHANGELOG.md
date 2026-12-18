@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Discord-backed Claude sessions from the discord-bridge daemon show as
+  sub-rows under their project in the menu (name, channel or thread, idle or
+  running). Arrow keys walk onto them and Enter attaches with
+  `claude --resume <id>`, through your usual backend and flags. Numbers still
+  pick projects. `ac session` lists them and `ac session <name>` attaches by
+  name (for example `crewaudio-3`) or id. With no state file nothing changes.
+
 ## 4.0.2
 
 - `ac remove` (and `x` in the menu) checks the whole folder before asking.

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.1.0
 
 - Discord-backed Claude sessions from the discord-bridge daemon show as
   sub-rows under their project in the menu (name, channel or thread, idle or

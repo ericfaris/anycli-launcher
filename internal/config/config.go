@@ -39,16 +39,19 @@ func (p Project) IsZero() bool {
 
 // Config is the on-disk v4 configuration.
 type Config struct {
-	ProjectsDir   string   `toml:"projects_dir"`
-	ExtraDirs     []string `toml:"extra_dirs,omitempty"`
-	ScanDepth     int      `toml:"scan_depth,omitempty"`
-	CLI           string   `toml:"cli"`
-	CLILaunch     string   `toml:"cli_launch,omitempty"`
-	CLIConfigDir  string   `toml:"cli_config_dir,omitempty"`
-	DefaultFlags  string   `toml:"default_flags,omitempty"`
-	SortOrder     string   `toml:"sort_order,omitempty"` // name | recent (frecent)
-	ShowGitStatus bool     `toml:"show_git_status"`
-	Theme         string   `toml:"theme,omitempty"`
+	ProjectsDir string   `toml:"projects_dir"`
+	ExtraDirs   []string `toml:"extra_dirs,omitempty"`
+	// Pinned adds single folders to the menu by name, wherever they live
+	// ([pinned] stewclub = "~/stewclub/app"). Missing folders are skipped.
+	Pinned        map[string]string `toml:"pinned,omitempty"`
+	ScanDepth     int               `toml:"scan_depth,omitempty"`
+	CLI           string            `toml:"cli"`
+	CLILaunch     string            `toml:"cli_launch,omitempty"`
+	CLIConfigDir  string            `toml:"cli_config_dir,omitempty"`
+	DefaultFlags  string            `toml:"default_flags,omitempty"`
+	SortOrder     string            `toml:"sort_order,omitempty"` // name | recent (frecent)
+	ShowGitStatus bool              `toml:"show_git_status"`
+	Theme         string            `toml:"theme,omitempty"`
 	// Backend is how a launch runs: auto (default), here, tab, tmux, zellij.
 	Backend string `toml:"backend,omitempty"`
 	// Terminal forces the tab terminal instead of detecting it.

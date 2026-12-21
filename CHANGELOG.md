@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New `[pinned]` config table: add a single folder from anywhere to the menu under a name (`stewclub = "~/stewclub/app"`). Missing folders are skipped.
+
 ## 4.4.0
 
 - **Removed: Discord sessions.** The "discord" sub-rows under projects, `ac session`, the `projects (root)` session row and the state-file

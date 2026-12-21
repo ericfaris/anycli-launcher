@@ -297,6 +297,8 @@ worktree dir, whether git supports worktrees (2.17+), and the registry.
 ```toml
 projects_dir = "~/projects"
 extra_dirs = ["~/work"]        # more roots, listed after projects_dir
+# [pinned]                     # single folders outside any root, shown by name
+# stewclub = "~/stewclub/app"
 scan_depth = 1                 # 2: non-git folders with subfolders are groups (work/api)
 cli = "claude"
 cli_launch = ""                # subcommand override, e.g. "chat" for kiro-cli

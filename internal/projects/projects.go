@@ -73,6 +73,45 @@ func Discover(cfg config.Config) []Project {
 			out = append(out, newProject(cfg, root, "", dir))
 		}
 	}
+	return append(out, pinned(cfg, out)...)
+}
+
+// pinned lists the [pinned] folders (sorted by name, case-insensitive) that
+// exist and are not already listed under a root.
+func pinned(cfg config.Config, have []Project) []Project {
+	names := make([]string, 0, len(cfg.Pinned))
+	for n := range cfg.Pinned {
+		names = append(names, n)
+	}
+	sort.Slice(names, func(i, j int) bool {
+		a, b := strings.ToLower(names[i]), strings.ToLower(names[j])
+		if a == b {
+			return names[i] < names[j]
+		}
+		return a < b
+	})
+	var out []Project
+	for _, n := range names {
+		dir := filepath.Clean(config.ExpandHome(cfg.Pinned[n]))
+		if n == "" || cfg.Pinned[n] == "" || !isDir(dir) {
+			continue
+		}
+		dup := false
+		for _, h := range have {
+			if h.Dir == dir {
+				dup = true
+			}
+		}
+		if dup {
+			continue
+		}
+		p := newProject(cfg, filepath.Dir(dir), "", dir)
+		p.Name = n
+		ov, err := config.LoadOverlay(dir)
+		p.OverlayErr = err
+		p.Settings = cfg.Settings(n, ov)
+		out = append(out, p)
+	}
 	return out
 }
 

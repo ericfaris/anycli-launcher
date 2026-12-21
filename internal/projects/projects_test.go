@@ -273,3 +273,28 @@ func TestSortByFrecency(t *testing.T) {
 		t.Fatal("no history keeps name order")
 	}
 }
+
+func TestDiscoverPinned(t *testing.T) {
+	t.Setenv("AC_PROJECTS_DIR", "")
+	root, other := t.TempDir(), t.TempDir()
+	mkdirs(t, root, "alpha")
+	mkdirs(t, other, "app")
+	app := filepath.Join(other, "app")
+	cfg := config.Default()
+	cfg.ProjectsDir = root
+	cfg.Pinned = map[string]string{
+		"stewclub": app,
+		"gone":     filepath.Join(other, "missing"),
+		"dup":      filepath.Join(root, "alpha"),
+	}
+	list := Discover(cfg)
+	if got := labels(list); !reflect.DeepEqual(got, []string{"alpha", "stewclub"}) {
+		t.Fatalf("got %v", got)
+	}
+	if list[1].Dir != app || list[1].Name != "stewclub" {
+		t.Fatalf("pinned entry: %+v", list[1])
+	}
+	if got := Resolve(list, "stewclub"); len(got) != 1 || got[0].Dir != app {
+		t.Fatalf("resolve: %+v", got)
+	}
+}

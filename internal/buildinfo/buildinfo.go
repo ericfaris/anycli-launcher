@@ -10,6 +10,7 @@
 package buildinfo
 
 import (
+	"regexp"
 	"runtime/debug"
 	"strings"
 )
@@ -91,4 +92,23 @@ func (i Info) String() string {
 		return i.Version
 	}
 	return i.Version + " (" + strings.Join(extra, ", ") + ")"
+}
+
+// devVersion matches untagged builds: a Go pseudo-version, which ends in
+// "<14-digit UTC time>-<revision>", or a goreleaser snapshot, "-snapshot+<revision>".
+var devVersion = regexp.MustCompile(`^(\d+\.\d+\.\d+)-(?:(?:[0-9A-Za-z.-]+\.)?\d{14}-|snapshot\+)([0-9a-f]{7,40})(\+.*)?$`)
+
+// Short is the version for tight spaces such as the menu header. Releases
+// are unchanged; untagged builds become "4.4.1-8fe584d", plus "*" when built
+// from a modified tree. Use Info.String where the full version matters.
+func Short(v string) string {
+	m := devVersion.FindStringSubmatch(v)
+	if m == nil {
+		return v
+	}
+	s := m[1] + "-" + m[2][:7]
+	if strings.Contains(m[3], "dirty") {
+		s += "*"
+	}
+	return s
 }

@@ -327,11 +327,12 @@ func (m Model) View() string {
 
 func (m Model) header() string {
 	t := m.opts.Theme
+	const inner = boxInner - 4 // two columns of margin on each side
 	line := func(left, right string, leftStyle, rightStyle func(...string) string) string {
-		pad := boxInner - 4 - len([]rune(left)) - len([]rune(right))
-		if pad < 1 {
-			pad = 1
-		}
+		// Text that doesn't fit is cut, never allowed to push the border out.
+		left = truncate(left, inner)
+		right = truncate(right, inner-1-len([]rune(left)))
+		pad := inner - len([]rune(left)) - len([]rune(right))
 		return "  " + t.Title.Render("│") + "  " + leftStyle(left) + strings.Repeat(" ", pad) + rightStyle(right) + "  " + t.Title.Render("│") + "\n"
 	}
 	var b strings.Builder

@@ -680,7 +680,7 @@ func (a *app) menu() int {
 		prof, _ := clis.Lookup(a.cfg.CLI)
 		res, err := a.env.RunMenu(tui.Options{
 			Scores:    scores,
-			Version:   Version,
+			Version:   buildinfo.Short(Version),
 			CLI:       a.cfg.CLI,
 			Entries:   a.entries(list),
 			ShowGit:   a.cfg.ShowGitStatus,

@@ -49,6 +49,27 @@ func TestResolve(t *testing.T) {
 	}
 }
 
+func TestShort(t *testing.T) {
+	for in, want := range map[string]string{
+		// Releases and unknown shapes are untouched.
+		"4.4.0":      "4.4.0",
+		"4.5.0-rc.1": "4.5.0-rc.1",
+		DevVersion:   DevVersion,
+		"":           "",
+		// Pseudo-versions: after a release, after a pre-release, no tag yet.
+		"4.4.1-0.20261221040946-8fe584d4c571":       "4.4.1-8fe584d",
+		"4.4.1-0.20261221040946-8fe584d4c571+dirty": "4.4.1-8fe584d*",
+		"4.5.0-rc.1.0.20261221040946-8fe584d4c571":  "4.5.0-8fe584d",
+		"4.0.0-20261221040946-8fe584d4c571":         "4.0.0-8fe584d",
+		// goreleaser snapshot (version_template in .goreleaser.yaml).
+		"4.4.1-snapshot+8fe584d": "4.4.1-8fe584d",
+	} {
+		if got := Short(in); got != want {
+			t.Errorf("Short(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
 func TestGetNeverEmpty(t *testing.T) {
 	if v := Get().Version; v == "" || strings.HasPrefix(v, "v") {
 		t.Fatalf("Get().Version = %q", v)

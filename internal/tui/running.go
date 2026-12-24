@@ -198,5 +198,8 @@ func truncate(s string, n int) string {
 	if len(r) <= n {
 		return string(r)
 	}
+	if n < 1 {
+		return ""
+	}
 	return string(r[:n-1]) + "…"
 }

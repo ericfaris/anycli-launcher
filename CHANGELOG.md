@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 4.5.0
 
 - New `[pinned]` config table: add a single folder from anywhere to the menu under a name (`stewclub = "~/stewclub/app"`). Missing folders are skipped.
+- Fixed: a long version string (any build that is not a tagged release) pushed the menu header's right border out of line. The header now shows a short form such as `v4.4.1-8fe584d`, and cuts any text that still doesn't fit. `ac --version` still prints the full version.
 
 ## 4.4.0
 

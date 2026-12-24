@@ -204,6 +204,25 @@ func TestMenuHeaderShowsBackend(t *testing.T) {
 	}
 }
 
+func TestMenuHeaderShortensDevVersion(t *testing.T) {
+	old := Version
+	t.Cleanup(func() { Version = old })
+	Version = "4.4.1-0.20261221040946-8fe584d4c571"
+
+	h := newHarness(t)
+	h.mkproj("a")
+	h.menu = []tui.Result{{Action: tui.ActQuit}}
+	h.run()
+	if len(h.menuOpts) != 1 || h.menuOpts[0].Version != "4.4.1-8fe584d" {
+		t.Fatalf("menu version: %+v", h.menuOpts)
+	}
+	// --version keeps the full string.
+	h.run("--version")
+	if !strings.Contains(h.out.String(), Version) {
+		t.Fatalf("--version: %q", h.out.String())
+	}
+}
+
 func TestTabExecDispatchSkipsConfig(t *testing.T) {
 	h := newHarness(t)
 	os.WriteFile(h.cfgPath, []byte("not = [valid toml"), 0o644)

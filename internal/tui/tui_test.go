@@ -130,6 +130,34 @@ func TestGoldenViews(t *testing.T) {
 	}
 }
 
+// The box border must line up whatever the version, CLI and backend are.
+func TestHeaderNeverOverflows(t *testing.T) {
+	cases := []struct{ name, version, cli, backend, want string }{
+		{"release", "4.4.0", "claude", "auto: wt", "v4.4.0 "},
+		{"short dev version fits whole", "4.4.1-8fe584d*", "claude", "auto: wt", "v4.4.1-8fe584d* "},
+		{"exact fit is not cut", "4.10.12-8fe584d", "claude", "tmux", " v4.10.12-8fe584d "},
+		{"full pseudo-version is cut", "4.4.1-0.20261221040946-8fe584d4c571", "claude", "auto: wt", "v4.4.1-0.202612… "},
+		{"long cli", "4.4.0", strings.Repeat("c", 60), "auto: wt", "c… "},
+		{"long backend", "4.4.0", "claude", strings.Repeat("b", 60), "b… "},
+		{"cli fills the line", "4.4.0", strings.Repeat("c", boxInner-4), "tmux", "c  │"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			m := model(1, "default", termenv.Ascii)
+			m.opts.Version, m.opts.CLI, m.opts.Backend = c.version, c.cli, c.backend
+			h := m.header()
+			if !strings.Contains(h, c.want) {
+				t.Errorf("missing %q in\n%s", c.want, h)
+			}
+			for _, line := range strings.Split(strings.TrimSuffix(h, "\n"), "\n") {
+				if n := len([]rune(line)); n != boxInner+4 {
+					t.Errorf("line width %d, want %d: %q", n, boxInner+4, line)
+				}
+			}
+		})
+	}
+}
+
 func TestGoldenThemes(t *testing.T) {
 	for _, name := range Presets {
 		t.Run(name, func(t *testing.T) {
